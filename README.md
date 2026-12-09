@@ -23,6 +23,16 @@ cargo test --features duckdb      # the cases in tests/cases, run over DuckDB
 cargo check --target wasm32-unknown-unknown --features sql
 ```
 
+## Releases
+
+A release is a GitHub Release, and its body is the release notes: there is no CHANGELOG.
+
+1. Set `version` in `Cargo.toml` in one commit and merge it.
+2. Publish a GitHub Release tagged `v<version>` on that commit.
+3. `.github/workflows/release.yml` checks the tag against `Cargo.toml`, runs CI on the commit, and
+   publishes `rml-rs` to crates.io. It needs the secret `CRATES_IO_TOKEN` (a crates.io token with the
+   `publish-new` and `publish-update` scopes). Never publish by hand.
+
 ## License
 
 MIT or Apache-2.0, at your option.

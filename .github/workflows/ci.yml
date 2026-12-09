@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The release runs this same chain on the commit it publishes.
+  workflow_call:
 
 jobs:
   native:
