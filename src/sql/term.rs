@@ -1,7 +1,7 @@
 //! Term maps as SQL: the four columns of a term (`kind`, `value`, `datatype`,
 //! `lang`), and the rows for which the term map generates nothing.
 //!
-//! **The relation's term encoding** is `shacl::validator::sql::term`'s: kinds
+//! **The relation's term encoding**, the one this crate defines: kinds
 //! `I` (IRI), `B` (blank node) and `L` (literal); an IRI or a blank node has an
 //! empty datatype and language; a literal always has a datatype, `xsd:string`
 //! for a simple one and `rdf:langString` for a language-tagged one, whose tag is

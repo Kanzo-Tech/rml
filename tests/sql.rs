@@ -182,7 +182,7 @@ fn a_view_is_created_over_the_tables_the_host_resolves_and_its_names_are_read_as
             "{PREFIXES}<#T> rml:logicalSource [ rml:source [] ; rml:referenceFormulation rml:SQL2008Table ; rml:iterator \"Person\" ] ;
                rml:subject ex:s ; rml:predicateObjectMap [ rml:predicate ex:p ; rml:object ex:o ] ."
         ),
-        None,
+        Some("http://example.com/base/"),
     )
     .unwrap();
     let job = |t: &str| Ok(format!("\"job.1\".\"{t}\""));

@@ -1,6 +1,5 @@
 //! The mapping as a query: the triples it generates, in the seven columns
-//! `s_type, s_value, p, o_type, o_value, o_datatype, o_lang` that
-//! `shacl::validator::sql` reads (a test in `shacl` holds [`COLUMNS`] to its own).
+//! `s_type, s_value, p, o_type, o_value, o_datatype, o_lang` ([`COLUMNS`]).
 //!
 //! ```text
 //! triples(&Mapping, base: Option<&str>, tables: impl Fn(&str) -> ObjectName) -> Result<Query, Error>
@@ -43,8 +42,8 @@
 //! referencing object map as a join of the child and the parent iterations over
 //! their join conditions (§9.2) or, with none, over one iteration (the sources
 //! being equal). The output of a mapping is a set (§12.1.1: "RDF graphs MUST NOT
-//! contain duplicate triples"); this relation may hold a triple twice, as
-//! `shacl`'s documents, and the reader reads it as a set.
+//! contain duplicate triples"); this relation may hold a triple twice, and a
+//! reader reads it as a set.
 //!
 //! **Which are not.** A query cannot abort, so the *data errors* of §4.3 — an
 //! `rml:IRI` value that is not a valid IRI, an ill-typed datatype override, a

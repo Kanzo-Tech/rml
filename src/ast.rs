@@ -17,14 +17,14 @@
 
 use crate::Error;
 use crate::vocab::xsd;
-use rudof_iri::IriS;
+use oxrdf::NamedNode;
 use std::fmt;
 
 /// A resource of the mapping graph that is named: by an IRI, or by a blank
 /// node, whose label is only an identity inside one value.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Node {
-    Iri(IriS),
+    Iri(NamedNode),
     Blank(String),
 }
 
@@ -57,8 +57,8 @@ pub struct Mapping {
 /// A triple of the mapping graph about an IRI the mapping names.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Annotation {
-    pub subject: IriS,
-    pub predicate: IriS,
+    pub subject: NamedNode,
+    pub predicate: NamedNode,
     pub object: Constant,
 }
 
@@ -72,7 +72,7 @@ pub struct TriplesMap {
     /// `None` leaves it to the execution environment, whose default, if it gives none, is `http://example.org/`
     /// ("the default base IRI to be used by the RML Processor MUST be http://example.org/"). It is prepended,
     /// as a string, to a generated IRI that is not absolute (§12.2).
-    pub base_iri: Option<IriS>,
+    pub base_iri: Option<NamedNode>,
     pub logical_source: LogicalSource,
     pub subject_map: SubjectMap,
     pub predicate_object_maps: Vec<PredicateObjectMap>,
@@ -88,7 +88,7 @@ pub struct TriplesMap {
 /// the host's and are not read.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct LogicalSource {
-    pub source: Option<IriS>,
+    pub source: Option<NamedNode>,
     pub iterable: Iterable,
 }
 
@@ -112,7 +112,7 @@ pub enum Iterable {
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SubjectMap {
     pub term: TermMap,
-    pub classes: Vec<IriS>,
+    pub classes: Vec<NamedNode>,
 }
 
 /// A predicate-object map (RML-Core §6.3). The triples it generates are the
@@ -160,7 +160,7 @@ pub struct TermMap {
     /// position and on the map: see [`TermMap::term_type`].
     pub term_type: Option<TermType>,
     /// The datatype of a datatype-override literal (§8.6, §11.2), a constant.
-    pub datatype: Option<IriS>,
+    pub datatype: Option<NamedNode>,
     /// The language tags of a language-tagged literal (§8.5).
     pub language: Option<LanguageMap>,
 }
@@ -184,7 +184,7 @@ pub enum Expression {
 /// and literals").
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Constant {
-    Iri(IriS),
+    Iri(NamedNode),
     Literal(Literal),
 }
 
@@ -196,7 +196,7 @@ pub struct Literal {
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum LiteralKind {
-    Datatype(IriS),
+    Datatype(NamedNode),
     /// A language-tagged string, the tag as written.
     Language(String),
 }
@@ -343,7 +343,7 @@ impl TermMap {
     }
 
     /// A constant-valued IRI term map.
-    pub fn iri(iri: IriS) -> Self {
+    pub fn iri(iri: NamedNode) -> Self {
         Self::of(Expression::Constant(Constant::Iri(iri)))
     }
 
@@ -366,7 +366,7 @@ impl TermMap {
         self
     }
 
-    pub fn with_datatype(mut self, datatype: IriS) -> Self {
+    pub fn with_datatype(mut self, datatype: NamedNode) -> Self {
         self.datatype = Some(datatype);
         self
     }

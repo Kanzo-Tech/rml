@@ -1,7 +1,7 @@
 //! The RML vocabulary: `http://w3id.org/rml/` (RML-Core §3.2), and the few
 //! IRIs of other vocabularies the mapping reads or writes.
 
-use rudof_iri::IriS;
+use oxrdf::NamedNode;
 
 /// The RML namespace IRI (RML-Core §3.2: "uses namespace IRI
 /// `http://w3id.org/rml/`").
@@ -10,22 +10,22 @@ pub const RDF: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
 pub const XSD: &str = "http://www.w3.org/2001/XMLSchema#";
 
 /// `rml:{local}`.
-pub(crate) fn rml(local: &str) -> IriS {
-    IriS::new_unchecked(&format!("{RML}{local}"))
+pub(crate) fn rml(local: &str) -> NamedNode {
+    NamedNode::new_unchecked(format!("{RML}{local}"))
 }
 
 /// `rdf:{local}`.
-pub(crate) fn rdf(local: &str) -> IriS {
-    IriS::new_unchecked(&format!("{RDF}{local}"))
+pub(crate) fn rdf(local: &str) -> NamedNode {
+    NamedNode::new_unchecked(format!("{RDF}{local}"))
 }
 
 /// `xsd:{local}`.
-pub(crate) fn xsd(local: &str) -> IriS {
-    IriS::new_unchecked(&format!("{XSD}{local}"))
+pub(crate) fn xsd(local: &str) -> NamedNode {
+    NamedNode::new_unchecked(format!("{XSD}{local}"))
 }
 
 /// Whether `iri` is in the RML namespace.
-pub(crate) fn is_rml(iri: &IriS) -> bool {
+pub(crate) fn is_rml(iri: &NamedNode) -> bool {
     iri.as_str().starts_with(RML)
 }
 
