@@ -52,7 +52,7 @@ fn pom(predicate: &str, object: ObjectMap) -> PredicateObjectMap {
 }
 
 fn round_trip(m: Mapping) {
-    let text = write_turtle(&m).expect("writes");
+    let text = write_turtle(&m, None).expect("writes");
     let back = parse_turtle(&text, Some("http://example.com/base/")).unwrap_or_else(|e| panic!("{e}\n{text}"));
     assert_eq!(back, m.canonical(), "{text}");
 }
@@ -397,7 +397,7 @@ fn a_referencing_object_map_needs_no_join_when_the_sources_are_equal() {
 }
 
 #[test]
-fn documentation_on_components_is_ignored_and_annotations_are_carried() {
+fn documentation_on_blank_components_is_ignored_and_annotations_are_carried() {
     let m = parse(&format!(
         "<#T> {} ; rdfs:label \"a triples map\" ;
            rml:subjectMap [ rml:reference \"s\" ; rml:class ex:C ; rdfs:comment \"documentation\" ] ;
@@ -412,7 +412,9 @@ fn documentation_on_components_is_ignored_and_annotations_are_carried() {
     assert_eq!(about("http://example.com/C"), 3);
     assert_eq!(about("http://example.com/p"), 1);
     assert_eq!(about("http://example.com/unrelated"), 0);
-    assert_eq!(m.annotations.len(), 4);
+    // A triples map named by an IRI is annotated as a class or a predicate is.
+    assert_eq!(about("http://example.com/base/#T"), 1);
+    assert_eq!(m.annotations.len(), 5);
 }
 
 #[test]
@@ -466,7 +468,7 @@ fn the_model_says_what_the_mapping_says_about_each_table() {
 fn an_invalid_mapping_is_not_written() {
     let mut m = rich();
     m.triples_maps[0].subject_map.term.language = Some(LanguageMap::Constant("en".into()));
-    assert!(matches!(write_turtle(&m), Err(Error::Invalid { .. })));
+    assert!(matches!(write_turtle(&m, None), Err(Error::Invalid { .. })));
 }
 
 #[test]
@@ -488,7 +490,7 @@ fn rml_core_4_1_1_a_triples_map_may_state_its_base_iri() {
     };
     assert_eq!(base("T"), Some(iri("http://example.com/baseIRI/")));
     assert_eq!(base("U"), None);
-    let again = parse_turtle(&write_turtle(&m).unwrap(), None).unwrap();
+    let again = parse_turtle(&write_turtle(&m, None).unwrap(), None).unwrap();
     assert_eq!(again, m);
 }
 

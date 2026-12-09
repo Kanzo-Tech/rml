@@ -74,9 +74,10 @@ pub fn parse(source: &oxrdf::Graph) -> Result<Mapping, Error> {
     Ok(mapping.canonical())
 }
 
-/// The triples about a class or a predicate the mapping names, outside the
-/// RML vocabulary (RML-Core §3.2). A value that is not an IRI or a literal is
-/// not carried.
+/// The triples about a class, a predicate or a triples map the mapping names
+/// by an IRI, outside the RML vocabulary (RML-Core §3.2); of a triples map, its
+/// `rdf:type rml:TriplesMap` is the mapping's own. A value that is not an IRI or
+/// a literal is not carried.
 fn annotations(graph: &Graph, mapping: &Mapping, ids: &BTreeSet<Node>) -> Vec<Annotation> {
     let mut named: BTreeSet<NamedNode> = BTreeSet::new();
     for m in &mapping.triples_maps {
@@ -89,16 +90,18 @@ fn annotations(graph: &Graph, mapping: &Mapping, ids: &BTreeSet<Node>) -> Vec<An
             }
         }
     }
+    named.extend(ids.iter().filter_map(|id| match id {
+        Node::Iri(iri) => Some(iri.clone()),
+        Node::Blank(_) => None,
+    }));
+    let triples_map_type = (rdf("type"), Object::from(rml(t::TRIPLES_MAP)));
     let mut out = Vec::new();
     for subject in named {
-        if ids.contains(&Node::Iri(subject.clone())) {
-            continue;
-        }
         let Some(arcs) = graph.arcs.get(&Object::from(subject.clone())) else {
             continue;
         };
         for (predicate, object) in arcs {
-            if is_rml(predicate) {
+            if is_rml(predicate) || (predicate == &triples_map_type.0 && *object == triples_map_type.1) {
                 continue;
             }
             if let Ok(object) = constant(object, "") {

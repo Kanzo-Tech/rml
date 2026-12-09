@@ -40,9 +40,10 @@ impl fmt::Display for Node {
 /// An RML mapping (RML-Core §3.1): triples maps, and the annotations the
 /// mapping graph carries about the IRIs it names.
 ///
-/// `annotations` are the triples of the mapping graph whose subject is a class
-/// or a constant predicate IRI the mapping names and whose predicate is not in
-/// the RML vocabulary, `rdfs:label` for one (RML-Core §3.2: a mapping graph
+/// `annotations` are the triples of the mapping graph whose subject is a class,
+/// a constant predicate IRI or a triples map the mapping names by an IRI, and
+/// whose predicate is not in the RML vocabulary: `rdfs:label` of a class, or
+/// `dct:conformsTo` of a triples map, the shape its subjects conform to (RML-Core §3.2: a mapping graph
 /// "MAY contain arbitrary additional triples whose terms are not from the RML
 /// vocabulary", "documentation in the form of rdfs:label, rdfs:comment and
 /// similar properties"). They are not part of the output dataset (§12: it
@@ -54,7 +55,8 @@ pub struct Mapping {
     pub annotations: Vec<Annotation>,
 }
 
-/// A triple of the mapping graph about an IRI the mapping names.
+/// A triple of the mapping graph about an IRI the mapping names: a class, a
+/// constant predicate or a triples map.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Annotation {
     pub subject: NamedNode,
