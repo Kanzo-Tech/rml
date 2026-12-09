@@ -1,10 +1,8 @@
-//! Writing a mapping in R2RML, and with a base IRI: what is written, and what R2RML cannot say,
-//! refused.
+//! Writing a mapping as Turtle: the same text for the same mapping, a base IRI, annotations.
 
 use oxrdf::NamedNode;
-use rml::Error;
 use rml::ast::*;
-use rml::rdf::{write_r2rml, write_turtle};
+use rml::rdf::write_turtle;
 
 fn iri(s: &str) -> NamedNode {
     NamedNode::new_unchecked(s)
@@ -99,36 +97,8 @@ fn people() -> Mapping {
 }
 
 #[test]
-fn r2rml_is_the_mapping_in_rr() {
-    let text = write_r2rml(&people(), Some("http://example.com/mapping")).unwrap();
-    println!("{text}");
-    for expected in [
-        "@base <http://example.com/mapping>",
-        "<#Person> a rr:TriplesMap",
-        "rr:tableName \"\\\"Person\\\"\"",
-        "rr:sqlQuery \"SELECT \\\"src\\\", \\\"dst\\\" FROM \\\"knows\\\"\"",
-        "rr:sqlVersion rr:SQL2008",
-        "rr:column \"name\"",
-        "rr:datatype xsd:integer",
-        "rr:language \"es\"",
-        "rr:template \"http://example.com/p/{dst}\"",
-        "rr:termType rr:IRI",
-        "rr:class <http://example.com/Person>",
-        "rr:parentTriplesMap <#Knows>",
-        "rr:child \"\\\"id\\\"\"",
-        "rr:parent \"src\"",
-    ] {
-        assert!(text.contains(expected), "{expected} is not in\n{text}");
-    }
-    for absent in ["rml:", "logicalSource", "rr:reference", "rr:source"] {
-        assert!(!text.contains(absent), "{absent} is in\n{text}");
-    }
-}
-
-#[test]
 fn the_text_is_a_function_of_the_mapping() {
     let m = people();
-    assert_eq!(write_r2rml(&m, None).unwrap(), write_r2rml(&m, None).unwrap());
     assert_eq!(write_turtle(&m, None).unwrap(), write_turtle(&m, None).unwrap());
 }
 
@@ -141,29 +111,6 @@ fn a_base_writes_the_iris_under_it_relative_to_it() {
     assert_eq!(back, m.clone().canonical());
     let absolute = write_turtle(&m, None).unwrap();
     assert!(absolute.contains("<http://example.com/mapping#Person>"), "{absolute}");
-}
-
-#[test]
-fn what_r2rml_cannot_say_is_refused() {
-    let refused = |m: Mapping, what: &str| match write_r2rml(&m, None) {
-        Err(Error::Unsupported { what: w, .. }) => assert!(w.contains(what), "{w}"),
-        other => panic!("{what}: {other:?}"),
-    };
-    let mut m = people();
-    if let ObjectMap::Term(t) = &mut m.triples_maps[0].predicate_object_maps[2].objects[0] {
-        t.language = Some(LanguageMap::Reference("lang".to_owned()));
-    }
-    write_turtle(&m, None).unwrap();
-    refused(m, "a language map by reference");
-    let mut m = people();
-    m.triples_maps[0].base_iri = Some(iri("http://example.com/"));
-    refused(m, "rml:baseIRI");
-    let mut m = people();
-    m.triples_maps[0].logical_source.source = Some(iri("http://example.com/db"));
-    refused(m, "a named rml:source");
-    let mut m = people();
-    m.triples_maps[0].subject_map.term.term_type = Some(TermType::UnsafeIri);
-    refused(m, "rml:UnsafeIRI");
 }
 
 /// A triple about a triples map named by an IRI, outside RML's vocabulary, is an annotation:
@@ -182,9 +129,4 @@ fn a_triples_map_is_annotated() {
         "{text}"
     );
     assert_eq!(rml::rdf::parse_turtle(&text, None).unwrap(), m.clone().canonical());
-    assert!(
-        write_r2rml(&m, None)
-            .unwrap()
-            .contains("<http://purl.org/dc/terms/conformsTo>")
-    );
 }
