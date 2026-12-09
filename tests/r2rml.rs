@@ -165,3 +165,26 @@ fn what_r2rml_cannot_say_is_refused() {
     m.triples_maps[0].subject_map.term.term_type = Some(TermType::UnsafeIri);
     refused(m, "rml:UnsafeIRI");
 }
+
+/// A triple about a triples map named by an IRI, outside RML's vocabulary, is an annotation:
+/// written, and read back.
+#[test]
+fn a_triples_map_is_annotated() {
+    let mut m = people();
+    m.annotations.push(Annotation {
+        subject: iri("http://example.com/mapping#Person"),
+        predicate: iri("http://purl.org/dc/terms/conformsTo"),
+        object: Constant::Iri(iri("http://example.com/shapes/Person")),
+    });
+    let text = write_turtle(&m, Some("http://example.com/mapping")).unwrap();
+    assert!(
+        text.contains("<http://purl.org/dc/terms/conformsTo> <http://example.com/shapes/Person>"),
+        "{text}"
+    );
+    assert_eq!(rml::rdf::parse_turtle(&text, None).unwrap(), m.clone().canonical());
+    assert!(
+        write_r2rml(&m, None)
+            .unwrap()
+            .contains("<http://purl.org/dc/terms/conformsTo>")
+    );
+}

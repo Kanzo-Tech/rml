@@ -397,7 +397,7 @@ fn a_referencing_object_map_needs_no_join_when_the_sources_are_equal() {
 }
 
 #[test]
-fn documentation_on_components_is_ignored_and_annotations_are_carried() {
+fn documentation_on_blank_components_is_ignored_and_annotations_are_carried() {
     let m = parse(&format!(
         "<#T> {} ; rdfs:label \"a triples map\" ;
            rml:subjectMap [ rml:reference \"s\" ; rml:class ex:C ; rdfs:comment \"documentation\" ] ;
@@ -412,7 +412,9 @@ fn documentation_on_components_is_ignored_and_annotations_are_carried() {
     assert_eq!(about("http://example.com/C"), 3);
     assert_eq!(about("http://example.com/p"), 1);
     assert_eq!(about("http://example.com/unrelated"), 0);
-    assert_eq!(m.annotations.len(), 4);
+    // A triples map named by an IRI is annotated as a class or a predicate is.
+    assert_eq!(about("http://example.com/base/#T"), 1);
+    assert_eq!(m.annotations.len(), 5);
 }
 
 #[test]
