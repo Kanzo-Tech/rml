@@ -8,17 +8,10 @@ use oxrdf::NamedNode;
 pub const RML: &str = "http://w3id.org/rml/";
 pub const RDF: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
 pub const XSD: &str = "http://www.w3.org/2001/XMLSchema#";
-/// The R2RML namespace IRI (R2RML §1.1).
-pub const R2RML: &str = "http://www.w3.org/ns/r2rml#";
 
 /// `rml:{local}`.
 pub(crate) fn rml(local: &str) -> NamedNode {
     NamedNode::new_unchecked(format!("{RML}{local}"))
-}
-
-/// `rr:{local}`.
-pub(crate) fn rr(local: &str) -> NamedNode {
-    NamedNode::new_unchecked(format!("{R2RML}{local}"))
 }
 
 /// `rdf:{local}`.
@@ -72,13 +65,6 @@ pub(crate) mod term {
     pub const P_PARENT_MAP: &str = "parentMap";
     pub const P_CHILD: &str = "child";
     pub const P_PARENT: &str = "parent";
-
-    /// R2RML's logical table (§5), in place of RML's logical source.
-    pub const R_LOGICAL_TABLE: &str = "logicalTable";
-    pub const R_TABLE_NAME: &str = "tableName";
-    pub const R_SQL_QUERY: &str = "sqlQuery";
-    pub const R_SQL_VERSION: &str = "sqlVersion";
-    pub const R_SQL2008: &str = "SQL2008";
 
     pub const IRI: &str = "IRI";
     pub const UNSAFE_IRI: &str = "UnsafeIRI";
