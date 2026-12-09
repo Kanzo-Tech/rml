@@ -1,6 +1,6 @@
-# rml
+# rml-rs
 
-An [RML-Core](https://w3id.org/rml/core/spec) mapping whose logical sources are SQL tables and queries, in Rust:
+An [RML-Core](https://w3id.org/rml/core/spec) mapping whose logical sources are SQL tables and queries, in Rust. The package is `rml-rs` on crates.io (`rml` is taken there); the library is `rml`:
 
 - `rml::ast`: the mapping as a value, with `Mapping::validate` for what the specification says MUST hold;
 - `rml::rdf`: reading and writing it as a mapping graph (`oxrdf::Graph`, or Turtle text);

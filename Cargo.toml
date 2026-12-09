@@ -1,5 +1,5 @@
 [package]
-name = "rml"
+name = "rml-rs"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
@@ -9,6 +9,10 @@ repository = "https://github.com/Kanzo-Tech/rml"
 readme = "README.md"
 keywords = ["rdf", "rml", "mapping", "sql"]
 categories = ["database", "parser-implementations"]
+
+# The package is `rml-rs` because `rml` is taken on crates.io; the library is `rml`, so code reads `use rml::…`.
+[lib]
+name = "rml"
 
 [features]
 # `rml::sql`: the mapping rendered as a query over the logical tables, in the
