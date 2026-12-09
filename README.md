@@ -32,6 +32,14 @@ A release is a GitHub Release, and its body is the release notes: there is no CH
 3. `.github/workflows/release.yml` checks the tag against `Cargo.toml`, runs CI on the commit, and
    publishes `rml-rs` to crates.io. It needs the secret `CRATES_IO_TOKEN` (a crates.io token with the
    `publish-new` and `publish-update` scopes). Never publish by hand.
+4. Zenodo archives the release by itself and gives it a DOI (see *Citing*).
+
+## Citing
+
+[`CITATION.cff`](CITATION.cff) says how to cite rml-rs, and GitHub shows it as *Cite this
+repository*. Every GitHub Release is archived on [Zenodo](https://zenodo.org), which reads its
+metadata from [`.zenodo.json`](.zenodo.json) and gives the release a DOI; one concept DOI names
+every version, and it is written into both files once the first release is archived.
 
 ## License
 

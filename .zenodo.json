@@ -1,0 +1,43 @@
+{
+  "title": "rml-rs: RML-Core mappings over SQL sources, in Rust",
+  "upload_type": "software",
+  "description": "An RML-Core mapping whose logical sources are SQL tables and queries: its model, read from and written to Turtle, and rendered as one SQL query whose rows are its triples. Builds for WebAssembly.",
+  "creators": [
+    {
+      "name": "Iglesias-Préstamo, Ángel",
+      "affiliation": "Kanzo.tech; WESO Lab, University of Oviedo",
+      "orcid": "0009-0004-0686-4341"
+    },
+    {
+      "name": "Sáez-Bravo, Francisco",
+      "affiliation": "Kanzo.tech; WESO Lab, University of Oviedo"
+    },
+    {
+      "name": "López, Mélida",
+      "affiliation": "Kanzo.tech"
+    },
+    {
+      "name": "Labra-Gayo, Jose-Emilio",
+      "affiliation": "WESO Lab, University of Oviedo",
+      "orcid": "0000-0001-8907-5348"
+    }
+  ],
+  "license": "Apache-2.0",
+  "keywords": [
+    "RML",
+    "RML-Core",
+    "R2RML",
+    "knowledge graph construction",
+    "SQL",
+    "Rust"
+  ],
+  "access_right": "open",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/Kanzo-Tech/rml",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ],
+  "notes": "Dual-licensed: Apache-2.0 OR MIT. Zenodo records one licence; the repository holds both texts."
+}
