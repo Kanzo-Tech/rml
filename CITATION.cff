@@ -1,5 +1,4 @@
-# How to cite this software. GitHub shows it as "Cite this repository"; Zenodo reads
-# .zenodo.json instead. The DOI goes here once Zenodo has archived a release.
+# How to cite this software. GitHub shows it as "Cite this repository".
 cff-version: 1.2.0
 message: If you use this software, please cite it as below.
 type: software
