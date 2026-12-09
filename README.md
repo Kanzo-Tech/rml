@@ -33,6 +33,11 @@ A release is a GitHub Release, and its body is the release notes: there is no CH
    publishes `rml-rs` to crates.io. It needs the secret `CRATES_IO_TOKEN` (a crates.io token with the
    `publish-new` and `publish-update` scopes). Never publish by hand.
 
+## Citing
+
+[`CITATION.cff`](CITATION.cff) says how to cite rml-rs, and GitHub shows it as *Cite this
+repository*.
+
 ## License
 
 MIT or Apache-2.0, at your option.
