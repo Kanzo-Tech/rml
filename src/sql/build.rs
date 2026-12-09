@@ -1,5 +1,4 @@
-//! Constructors over the `sqlparser` AST, as `shacl::validator::sql` has its own:
-//! the query is a value and text exists only where the host renders it. Binary
+//! Constructors over the `sqlparser` AST: the query is a value and text exists only where the host renders it. Binary
 //! operators are parenthesised, because the AST's `Display` adds no parentheses
 //! for precedence.
 

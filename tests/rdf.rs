@@ -1,10 +1,10 @@
 //! Reading and writing mapping graphs: the round trip, the shortcuts, the
 //! defaults of RML-Core §8.4.1, and what is refused rather than dropped.
 
+use oxrdf::NamedNode;
 use rml::Error;
 use rml::ast::*;
 use rml::rdf::{parse_turtle, write_turtle};
-use rudof_iri::IriS;
 
 const PREFIXES: &str = "@prefix rml: <http://w3id.org/rml/> .
 @prefix ex: <http://example.com/> .
@@ -16,11 +16,11 @@ fn parse(body: &str) -> Result<Mapping, Error> {
     parse_turtle(&format!("{PREFIXES}{body}"), Some("http://example.com/base/"))
 }
 
-fn iri(s: &str) -> IriS {
-    IriS::new_unchecked(s)
+fn iri(s: &str) -> NamedNode {
+    NamedNode::new_unchecked(s)
 }
 
-fn xsd(local: &str) -> IriS {
+fn xsd(local: &str) -> NamedNode {
     iri(&format!("http://www.w3.org/2001/XMLSchema#{local}"))
 }
 
@@ -502,7 +502,7 @@ fn the_suites_invalid_templates_and_constants_are_errors() {
                 "{PREFIXES}<#T> {} ; rml:subjectMap [ rml:template \"{template}\" ] .",
                 source()
             ),
-            None,
+            Some("http://example.com/base/"),
         )
     };
     // 0023a: `{{Name}}` encloses a reference that opens a brace.

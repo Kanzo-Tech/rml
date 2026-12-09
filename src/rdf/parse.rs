@@ -18,33 +18,32 @@ use crate::ast::{
     Mapping, Node, ObjectMap, Position, PredicateObjectMap, RefObjectMap, SubjectMap, Template, TermMap, TermType,
     TriplesMap,
 };
-use crate::vocab::{self, is_rml, rdf, rml, term as t, xsd};
-use rudof_iri::IriS;
-use rudof_rdf::backend::{OxigraphInMemory, OxigraphInMemoryError, ReaderMode};
-use rudof_rdf::term::{Object, Triple, literal::ConcreteLiteral};
-use rudof_rdf::{NeighsRDF, RDFFormat, STRING_BASE};
+use crate::vocab::{self, is_rml, rdf, rml, term as t};
+use oxrdf::vocab::xsd as xsd_vocab;
+use oxrdf::{Literal as RdfLiteral, NamedNode, Term as Object};
+use oxttl::TurtleParser;
 use std::collections::{BTreeSet, HashMap};
 
 /// The mapping of a Turtle document (RML-Core §3.3), its relative IRIs
-/// resolved against `base`.
+/// resolved against `base`. Without a base, a relative IRI is a syntax error.
 pub fn parse_turtle(text: &str, base: Option<&str>) -> Result<Mapping, Error> {
-    let graph = OxigraphInMemory::from_str(
-        text,
-        &RDFFormat::Turtle,
-        Some(base.unwrap_or(STRING_BASE)),
-        &ReaderMode::Strict,
-    )
-    .map_err(|e| match e {
-        OxigraphInMemoryError::Syntax { error, .. } => Error::Graph(error.to_string()),
-        e => Error::Graph(e.to_string()),
-    })?;
+    let mut parser = TurtleParser::new();
+    if let Some(base) = base {
+        parser = parser
+            .with_base_iri(base)
+            .map_err(|e| Error::Graph(format!("the base IRI {base}: {e}")))?;
+    }
+    let mut graph = oxrdf::Graph::new();
+    for triple in parser.for_slice(text.as_bytes()) {
+        graph.insert(&triple.map_err(|e| Error::Graph(e.to_string()))?);
+    }
     parse(&graph)
 }
 
 /// The mapping a graph holds: every triples map in it, in the canonical order
 /// ([`Mapping::canonical`]), and the annotations about the IRIs it names.
-pub fn parse<R: NeighsRDF>(source: &R) -> Result<Mapping, Error> {
-    let graph = Graph::of(source)?;
+pub fn parse(source: &oxrdf::Graph) -> Result<Mapping, Error> {
+    let graph = Graph::of(source);
     let mut ids = BTreeSet::new();
     for (subject, arcs) in &graph.arcs {
         let component = arcs.iter().any(|(p, o)| {
@@ -56,7 +55,7 @@ pub fn parse<R: NeighsRDF>(source: &R) -> Result<Mapping, Error> {
             ]
             .iter()
             .any(|local| *p == rml(local))
-                || (*p == rdf("type") && *o == Object::iri(rml(t::TRIPLES_MAP)))
+                || (*p == rdf("type") && *o == Object::from(rml(t::TRIPLES_MAP)))
         });
         if component {
             ids.insert(node(subject)?);
@@ -79,7 +78,7 @@ pub fn parse<R: NeighsRDF>(source: &R) -> Result<Mapping, Error> {
 /// RML vocabulary (RML-Core §3.2). A value that is not an IRI or a literal is
 /// not carried.
 fn annotations(graph: &Graph, mapping: &Mapping, ids: &BTreeSet<Node>) -> Vec<Annotation> {
-    let mut named: BTreeSet<IriS> = BTreeSet::new();
+    let mut named: BTreeSet<NamedNode> = BTreeSet::new();
     for m in &mapping.triples_maps {
         named.extend(m.subject_map.classes.iter().cloned());
         for pom in &m.predicate_object_maps {
@@ -95,7 +94,7 @@ fn annotations(graph: &Graph, mapping: &Mapping, ids: &BTreeSet<Node>) -> Vec<An
         if ids.contains(&Node::Iri(subject.clone())) {
             continue;
         }
-        let Some(arcs) = graph.arcs.get(&Object::iri(subject.clone())) else {
+        let Some(arcs) = graph.arcs.get(&Object::from(subject.clone())) else {
             continue;
         };
         for (predicate, object) in arcs {
@@ -117,34 +116,32 @@ fn annotations(graph: &Graph, mapping: &Mapping, ids: &BTreeSet<Node>) -> Vec<An
 // ---- the graph, as arcs by subject ----------------------------------------------
 
 struct Graph {
-    arcs: HashMap<Object, Vec<(IriS, Object)>>,
+    arcs: HashMap<Object, Vec<(NamedNode, Object)>>,
 }
 
 impl Graph {
-    fn of<R: NeighsRDF>(source: &R) -> Result<Self, Error> {
-        let graph_error = |e: &dyn std::fmt::Display| Error::Graph(e.to_string());
-        let mut arcs: HashMap<Object, Vec<(IriS, Object)>> = HashMap::new();
-        for triple in source.triples().map_err(|e| graph_error(&e))? {
-            let (s, p, o) = triple.into_components();
-            let s = R::subject_as_node(&s).map_err(|e| graph_error(&e))?;
-            let p: IriS = p.into();
-            let o = R::term_as_object(&o).map_err(|e| graph_error(&e))?;
-            arcs.entry(s).or_default().push((p, o));
+    fn of(source: &oxrdf::Graph) -> Self {
+        let mut arcs: HashMap<Object, Vec<(NamedNode, Object)>> = HashMap::new();
+        for triple in source {
+            let triple = triple.into_owned();
+            arcs.entry(triple.subject.into())
+                .or_default()
+                .push((triple.predicate, triple.object));
         }
-        Ok(Graph { arcs })
+        Graph { arcs }
     }
 }
 
 /// The properties of one resource, and which of them were read.
 struct Props<'g> {
     at: String,
-    arcs: &'g [(IriS, Object)],
+    arcs: &'g [(NamedNode, Object)],
     used: Vec<bool>,
 }
 
 impl<'g> Props<'g> {
     fn of(graph: &'g Graph, resource: &Object, at: String) -> Result<Self, Error> {
-        if !matches!(resource, Object::Iri(_) | Object::BlankNode(_)) {
+        if !matches!(resource, Object::NamedNode(_) | Object::BlankNode(_)) {
             return Err(Error::invalid(
                 &at,
                 "a mapping component is an IRI or a blank node, not a literal",
@@ -203,41 +200,35 @@ impl<'g> Props<'g> {
 
 fn node(o: &Object) -> Result<Node, Error> {
     match o {
-        Object::Iri(i) => Ok(Node::Iri(i.clone())),
-        Object::BlankNode(b) => Ok(Node::Blank(b.clone())),
+        Object::NamedNode(i) => Ok(Node::Iri(i.clone())),
+        Object::BlankNode(b) => Ok(Node::Blank(b.as_str().to_owned())),
         other => Err(Error::invalid(&other.to_string(), "expected an IRI or a blank node")),
     }
 }
 
-fn iri(o: &Object, at: &str) -> Result<IriS, Error> {
+fn iri(o: &Object, at: &str) -> Result<NamedNode, Error> {
     match o {
-        Object::Iri(i) => Ok(i.clone()),
+        Object::NamedNode(i) => Ok(i.clone()),
         other => Err(Error::invalid(at, &format!("expected an IRI, found {other}"))),
     }
 }
 
 fn string(o: &Object, at: &str) -> Result<String, Error> {
     if let Object::Literal(l) = o
-        && l.lang().is_none()
-        && l.datatype().get_iri().is_ok_and(|d| *d == xsd("string"))
+        && l.datatype() == xsd_vocab::STRING
     {
-        return Ok(l.lexical_form());
+        return Ok(l.value().to_owned());
     }
     Err(Error::invalid(at, &format!("expected a string literal, found {o}")))
 }
 
-fn literal(l: &ConcreteLiteral, at: &str) -> Result<Literal, Error> {
-    let kind = match l.lang() {
-        Some(tag) => LiteralKind::Language(tag.as_str().to_owned()),
-        None => LiteralKind::Datatype(
-            l.datatype()
-                .get_iri()
-                .map_err(|e| Error::invalid(at, &e.to_string()))?
-                .clone(),
-        ),
+fn literal(l: &RdfLiteral, _at: &str) -> Result<Literal, Error> {
+    let kind = match l.language() {
+        Some(tag) => LiteralKind::Language(tag.to_owned()),
+        None => LiteralKind::Datatype(l.datatype().into_owned()),
     };
     Ok(Literal {
-        lexical_form: l.lexical_form(),
+        lexical_form: l.value().to_owned(),
         kind,
     })
 }
@@ -245,7 +236,7 @@ fn literal(l: &ConcreteLiteral, at: &str) -> Result<Literal, Error> {
 /// A constant term (§8.1): an IRI or a literal.
 fn constant(o: &Object, at: &str) -> Result<Constant, Error> {
     match o {
-        Object::Iri(i) => Ok(Constant::Iri(i.clone())),
+        Object::NamedNode(i) => Ok(Constant::Iri(i.clone())),
         Object::Literal(l) => Ok(Constant::Literal(literal(l, at)?)),
         other => Err(Error::invalid(
             at,
@@ -259,8 +250,8 @@ fn constant(o: &Object, at: &str) -> Result<Constant, Error> {
 fn triples_map(graph: &Graph, id: &Node) -> Result<TriplesMap, Error> {
     let at = id.to_string();
     let subject = match id {
-        Node::Iri(i) => Object::iri(i.clone()),
-        Node::Blank(b) => Object::bnode(b.clone()),
+        Node::Iri(i) => Object::from(i.clone()),
+        Node::Blank(b) => Object::from(oxrdf::BlankNode::new_unchecked(b.clone())),
     };
     let mut props = Props::of(graph, &subject, at.clone())?;
     let base_iri = props
@@ -313,7 +304,7 @@ fn logical_source(graph: &Graph, o: &Object, parent: &str) -> Result<LogicalSour
     let mut props = Props::of(graph, o, at.clone())?;
     // RML-IO §3.1: "exactly one source (`rml:source`)".
     let source = match props.required(t::P_SOURCE)? {
-        Object::Iri(i) => Some(i.clone()),
+        Object::NamedNode(i) => Some(i.clone()),
         Object::BlankNode(_) => None,
         other => return Err(Error::invalid(&at, &format!("rml:source is a resource, found {other}"))),
     };
@@ -323,9 +314,9 @@ fn logical_source(graph: &Graph, o: &Object, parent: &str) -> Result<LogicalSour
     })?;
     let iterator = string(props.required(t::P_ITERATOR)?, &format!("{at} rml:iterator"))?;
     props.finish()?;
-    let iterable = if *formulation == Object::iri(rml(t::SQL2008_TABLE)) {
+    let iterable = if *formulation == Object::from(rml(t::SQL2008_TABLE)) {
         Iterable::Sql2008Table(iterator)
-    } else if *formulation == Object::iri(rml(t::SQL2008_QUERY)) {
+    } else if *formulation == Object::from(rml(t::SQL2008_QUERY)) {
         Iterable::Sql2008Query(iterator)
     } else {
         return Err(Error::unsupported(
@@ -419,7 +410,7 @@ fn join_condition(graph: &Graph, o: &Object, parent: &str) -> Result<JoinConditi
 }
 
 /// A term map, and the classes it carries (a subject map's `rml:class`, §6.2).
-fn term_map(graph: &Graph, o: &Object, position: Position, at: &str) -> Result<(TermMap, Vec<IriS>), Error> {
+fn term_map(graph: &Graph, o: &Object, position: Position, at: &str) -> Result<(TermMap, Vec<NamedNode>), Error> {
     let mut props = Props::of(graph, o, at.to_owned())?;
     let constant_value = props.one(t::P_CONSTANT)?;
     let reference = props.one(t::P_REFERENCE)?;

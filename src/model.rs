@@ -11,7 +11,7 @@
 use crate::ast::{
     Annotation, Constant, Expression, Iterable, LanguageMap, Mapping, Node, ObjectMap, Position, TermType,
 };
-use rudof_iri::IriS;
+use oxrdf::NamedNode;
 
 /// A mapping, per triples map (one per logical table or query).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,7 +27,7 @@ pub struct Table {
     /// How a row is named: the subject map's expression.
     pub subject: Expression,
     /// The classes of a row's subject (§6.2), as IRIs.
-    pub classes: Vec<IriS>,
+    pub classes: Vec<NamedNode>,
     /// The annotations about those classes.
     pub annotations: Vec<Annotation>,
     /// The properties a row has: a predicate IRI the mapping states, with a
@@ -40,7 +40,7 @@ pub struct Table {
 /// One predicate-object pair.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Column {
-    pub predicate: IriS,
+    pub predicate: NamedNode,
     /// Where the value comes from: a column (`Reference`), a template, or a
     /// constant.
     pub value: Expression,
@@ -48,7 +48,7 @@ pub struct Column {
     pub term_type: TermType,
     /// The datatype the mapping states; `None` is the natural datatype of the
     /// column's SQL type (§11.1), which the mapping does not know.
-    pub datatype: Option<IriS>,
+    pub datatype: Option<NamedNode>,
     /// The language: a constant tag, or the column that holds it.
     pub language: Option<LanguageMap>,
     /// The annotations about the predicate.
@@ -57,7 +57,7 @@ pub struct Column {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Relation {
-    pub predicate: IriS,
+    pub predicate: NamedNode,
     pub parent: Node,
     pub annotations: Vec<Annotation>,
 }
@@ -66,7 +66,7 @@ impl Mapping {
     /// The mapping as [`Model`]. Predicates that are not constant IRIs are left
     /// out: they name nothing before a row is read.
     pub fn model(&self) -> Model {
-        let about = |iri: &IriS| -> Vec<Annotation> {
+        let about = |iri: &NamedNode| -> Vec<Annotation> {
             self.annotations.iter().filter(|a| &a.subject == iri).cloned().collect()
         };
         let tables = self

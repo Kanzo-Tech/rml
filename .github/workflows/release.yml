@@ -1,0 +1,54 @@
+name: release
+
+# Publishes `rml-rs` to crates.io when a GitHub Release is published. The release is the decision,
+# made by a person, and this workflow only carries it out: no version PR, no CHANGELOG. The release
+# body is the release notes. The same pattern as Kanzo-Tech/graphar's release.
+#
+# THE TAG DECIDES THE VERSION, and `check` refuses a tag that disagrees with Cargo.toml: `v0.1.0`
+# needs `version = "0.1.0"`. Bump it in a commit, merge it, then tag that commit.
+#
+# SECRET the owner adds (Settings -> Secrets and variables -> Actions):
+#   CRATES_IO_TOKEN   a crates.io token with the `publish-new` and `publish-update` scopes
+
+on:
+  release:
+    types: [published]
+
+concurrency: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: The tag is the version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Tag and Cargo.toml agree
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_REF_NAME" = "$version" ]; then
+            echo "tag \`$GITHUB_REF_NAME\` does not start with v" >&2
+            exit 1
+          fi
+          found="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')"
+          echo "  rml-rs $found"
+          [ "$found" = "$version" ] || { echo "rml-rs is $found, the tag says $version" >&2; exit 1; }
+
+  ci:
+    name: The CI chain passes on this commit
+    uses: ./.github/workflows/ci.yml
+
+  crates:
+    name: Publish to crates.io
+    needs: [check, ci]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo publish --locked
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
